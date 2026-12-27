@@ -172,7 +172,7 @@ const flashMeshProxy={set visible(v){if(weapon.userData.flashMesh)weapon.userDat
 const raycaster=new THREE.Raycaster();
 const clock=new THREE.Clock();
 const keys={};
-let joined=false,paused=false,playerId=null,playerTeam='blue',health=100,ammo=30,reserve=120,reloading=false;
+let joined=false,paused=false,playerId=null,playerTeam='blue',health=100,ammo=30,reserve=120,reloading=false,selectedRoomId='PUBLIC';
 let networkSendTimer=0, minimapTimer=0,crouching=false,slidingUntil=0,movingNow=false,fireKick=0;
 let yaw=0,pitch=0,velocityY=0,onGround=true,fireCooldown=0,damageCooldown=0,matchSeconds=300;
 const player={x:0,z:8};
@@ -211,6 +211,9 @@ function showMessage(t){$('center-message').textContent=t;setTimeout(()=>{if($('
 function addFeed(text){const el=document.createElement('div');el.className='feed-item';el.textContent=text;$('killfeed').prepend(el);while($('killfeed').children.length>4)$('killfeed').lastChild.remove();setTimeout(()=>el.remove(),5000);}
 function updateHud(){ $('health-fill').style.width=health+'%';$('health-text').textContent=health;$('ammo').textContent=ammo;if($('reserve-ammo'))$('reserve-ammo').textContent=reserve;if($('weapon-label'))$('weapon-label').textContent=getWeapon().label;}
 function spawnPlayer(){player.x=playerTeam==='blue'?-31:31;player.z=0;camera.position.set(player.x,1.7,player.z);health=100;ammo=weaponCatalog[activeWeapon].mag;reserve=weaponCatalog[activeWeapon].reserve;weaponAmmo[activeWeapon]=ammo;updateHud();}
+function renderRoomList(rooms){const list=$('room-list');if(!list)return;list.innerHTML='';if(!rooms?.length){list.innerHTML='<div class="room-empty">No open lobbies. Create one to get started.</div>';return;}for(const room of rooms){const row=document.createElement('div');row.className='room-row';const info=document.createElement('div');info.className='room-info';const title=document.createElement('b');title.textContent=room.name;const meta=document.createElement('small');meta.textContent=`CODE ${room.id} · HOST ${room.host} · ${room.players}/${room.maxPlayers} PLAYERS`;info.append(title,meta);const button=document.createElement('button');button.textContent=room.id===selectedRoomId?'SELECTED':'SELECT';button.disabled=room.id===selectedRoomId;button.addEventListener('click',()=>{selectedRoomId=room.id;$('selected-room').textContent=`SELECTED: ${room.name} · CODE ${room.id}`;renderRoomList(rooms)});row.append(info,button);list.append(row)}}
+$('refresh-rooms')?.addEventListener('click',()=>{if(!socket.connected)socket.connect();socket.emit('listRooms');$('lobby-status').textContent='REFRESHING LOBBIES…'});
+$('create-room')?.addEventListener('click',()=>{const name=$('new-room-name').value.trim()||'Custom Lobby';if(!socket.connected)socket.connect();socket.emit('createRoom',{name});$('lobby-status').textContent='CREATING LOBBY…'});
 function connectGame(){
   if(joined)return;
   setLoadout();
@@ -218,10 +221,13 @@ function connectGame(){
   $('player-name').textContent=name;
   $('lobby-status').textContent='CONNECTING TO SERVER…';
   socket.connect();
-  socket.emit('join',{name});
+  socket.emit('join',{name,roomId:selectedRoomId});
 }
-socket.on('connect',()=>{$('connection').textContent='ONLINE';$('lobby-status').textContent='SERVER CONNECTED';});
-socket.on('joined',data=>{playerId=data.id;playerTeam=data.team;if(data.isHost)showHostControls();$('lobby-status').textContent='CONNECTED — WAITING FOR OPERATORS';$('join-btn').textContent='READY UP';$('join-btn').disabled=false;showMessage('SQUAD LOBBY — READY UP');});
+socket.on('connect',()=>{$('connection').textContent='ONLINE';$('lobby-status').textContent='SERVER CONNECTED';socket.emit('listRooms');});
+socket.on('roomList',rooms=>renderRoomList(rooms));
+socket.on('roomCreated',data=>{selectedRoomId=data.id;$('selected-room').textContent=`SELECTED: ${data.name} · CODE ${data.id}`;connectGame();});
+socket.on('roomError',data=>{$('lobby-status').textContent=data.message||'LOBBY ERROR';$('join-btn').disabled=false;});
+socket.on('joined',data=>{playerId=data.id;playerTeam=data.team;if(data.isHost)showHostControls();$('lobby-status').textContent=`CONNECTED · ${data.roomName||'LOBBY'} · CODE ${data.roomId||'PUBLIC'}`;$('selected-room').textContent=`JOINED: ${data.roomName||'LOBBY'} · CODE ${data.roomId||'PUBLIC'}`;$('join-btn').textContent='READY UP';$('join-btn').disabled=false;showMessage('SQUAD LOBBY — READY UP');});
 socket.on('state',state=>{updateHostControls(state);if(state.phase==='waiting')$('lobby-status').textContent=`WAITING ROOM · ${state.readyCount}/${state.playerCount} READY · NEED 2+ PLAYERS`;if(state.phase==='starting')$('lobby-status').textContent='MATCH STARTING…';});
 socket.on('lobbyCountdown',d=>showMessage(`MATCH STARTS IN ${d.seconds}`));
 socket.on('matchStarted',()=>{joined=true;spawnPlayer();$('lobby').classList.add('hidden');$('hud').classList.remove('hidden');$('boot').classList.add('hidden');document.body.requestPointerLock?.();showMessage('DEPLOYED — '+playerTeam.toUpperCase()+' TEAM');});

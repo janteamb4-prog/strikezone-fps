@@ -102,3 +102,9 @@ This remains a browser FPS prototype. It uses simplified capsule-like operator m
 - The host can start the match once at least two players have joined; the server then marks the current roster ready and runs the shared countdown.
 - Weapon fire broadcasts a shot event so other clients animate the remote weapon/arms. Opposing operators have a red emissive uniform highlight.
 - Bullet hits continue to be validated by the server and reduce health; lethal hits trigger the kill and respawn flow.
+
+## Lobby browser (multi-room)
+
+The lobby screen includes a room browser. Players can refresh the open-lobby list, select a room by its displayed name and short join code, or create a named lobby. The creator becomes that room's host. Each room has its own player roster, ready state, host controls, match countdown, scores, and game state; players in one room do not appear in another room. The default `PUBLIC` room remains available. Room codes are short, generated join identifiers, not passwords.
+
+To create a lobby, enter a name in **New lobby name** and choose **Create lobby**. To join an existing lobby, select it in the list and press **Join Squad**. Use **Refresh** to update the browser. The lobby list only shows rooms that are waiting and have free slots.
