@@ -93,3 +93,12 @@ Note: This remains a prototype. Collision, server-authoritative hit validation, 
 - Grenade key: G. Select the grenade using the mouse wheel before throwing.
 
 This remains a browser FPS prototype. It uses simplified capsule-like operator models, approximate server hit validation, and a basic grenade trajectory/area-damage model; it is not production-grade competitive netcode or photorealistic animation. The shared lobby requires at least two players to start.
+
+
+## Latest lobby and combat additions
+
+- The first player to join becomes lobby host. If the host disconnects, host control transfers to the next connected player.
+- The host can remove players who have not readied up while the lobby is waiting.
+- The host can start the match once at least two players have joined; the server then marks the current roster ready and runs the shared countdown.
+- Weapon fire broadcasts a shot event so other clients animate the remote weapon/arms. Opposing operators have a red emissive uniform highlight.
+- Bullet hits continue to be validated by the server and reduce health; lethal hits trigger the kill and respawn flow.
