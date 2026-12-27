@@ -108,3 +108,10 @@ This remains a browser FPS prototype. It uses simplified capsule-like operator m
 The lobby screen includes a room browser. Players can refresh the open-lobby list, select a room by its displayed name and short join code, or create a named lobby. The creator becomes that room's host. Each room has its own player roster, ready state, host controls, match countdown, scores, and game state; players in one room do not appear in another room. The default `PUBLIC` room remains available. Room codes are short, generated join identifiers, not passwords.
 
 To create a lobby, enter a name in **New lobby name** and choose **Create lobby**. To join an existing lobby, select it in the list and press **Join Squad**. Use **Refresh** to update the browser. The lobby list only shows rooms that are waiting and have free slots.
+
+
+### Lobby controls update
+- The lobby browser lists every waiting lobby, including the public room, with its join code, host, and player count.
+- Select a lobby in the browser, then press Join Squad. Creating a custom lobby automatically selects it; press Join Squad to enter it.
+- The lobby host can start the match for everyone in that same lobby once at least two players have joined.
+- The host can delete a custom lobby while it is waiting. All players in that lobby are returned to the lobby browser. The public room cannot be deleted.
