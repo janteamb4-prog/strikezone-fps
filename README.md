@@ -83,3 +83,13 @@ The current multiplayer code is a playable foundation, not production-grade comp
 - Settings include mouse sensitivity and editable keyboard event-code fields.
 
 Note: This remains a prototype. Collision, server-authoritative hit validation, weapon balance, grenade simulation, animation, and anti-cheat need further production hardening. The current melee and grenade slots are visual/action placeholders rather than full damage systems.
+
+
+## Multiplayer combat update (v0.3)
+- Squad staging lobby: players join, ready up, and a 3-second shared countdown starts when at least two connected players are ready.
+- Server-authoritative health, elimination, and 10-second respawn.
+- Remote operator weapon visibility, replicated weapon selection, and basic run/idle limb animation.
+- Crouch (C or Ctrl), sprint (Shift), slide (Shift while moving), right-click scope overlay, and grenade throw/explosion with area damage.
+- Grenade key: G. Select the grenade using the mouse wheel before throwing.
+
+This remains a browser FPS prototype. It uses simplified capsule-like operator models, approximate server hit validation, and a basic grenade trajectory/area-damage model; it is not production-grade competitive netcode or photorealistic animation. The shared lobby requires at least two players to start.
