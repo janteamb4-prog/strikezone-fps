@@ -72,3 +72,14 @@ The current multiplayer code is a playable foundation, not production-grade comp
 - Add animation rigging, footstep/weapon audio, recoil patterns, ADS, attachments and multiple weapons
 - Add party/lobby flow, matchmaking, persistent stats and ranked progression
 - Add dedicated game regions, monitoring and load testing
+
+
+## Controls and gameplay update
+- Movement uses client-side box collision against map structures, with server-side coarse movement validation.
+- Right mouse button aims down sights; mouse wheel cycles primary, secondary, melee and grenade slots.
+- Lobby loadout selection includes M4, AK-47, MP5, SCAR-H, M249, M1014 and M24, plus a pistol, knife and frag grenades.
+- Weapon silhouettes are procedural Three.js models; opponent avatars use segmented humanoid meshes, uniforms, helmet, boots and a visible rifle.
+- Bullet tracers and impact markers show the raycast impact; map geometry blocks shots. Incoming damage has a red vignette and direction notice.
+- Settings include mouse sensitivity and editable keyboard event-code fields.
+
+Note: This remains a prototype. Collision, server-authoritative hit validation, weapon balance, grenade simulation, animation, and anti-cheat need further production hardening. The current melee and grenade slots are visual/action placeholders rather than full damage systems.

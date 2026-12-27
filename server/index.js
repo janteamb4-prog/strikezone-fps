@@ -22,6 +22,8 @@ const lastShot=new Map();
 const spawns={blue:[[-31,0],[-31,8],[-31,-8],[-25,0]],red:[[31,0],[31,8],[31,-8],[25,0]]};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+const solidRects=[[-44,-43,-42,42], [43,44,-42,42],[-44,44,-43,-41],[-44,44,41,43],[-36.6,-35.4,-22,-8],[-36.6,-1.4,-22.6,-21.4],[-24.5,-13.5,-8.6,-5.4],[10.6,23.4,-25.2,-22.8],[21.4,22.6,-28.6,-25.4],[26.4,27.6,14.4,17.6],[-31.5,-20.5,28.4,31.6],[-11.6,-8.4,10.5,13.5],[7.4,10.6,6.5,9.5],[24.4,27.6,-9.5,-6.5],[-28.6,-25.4,16.5,19.5],[23.4,26.6,23.5,26.5],[-4.6,-1.4,-32.5,-29.5]];
+function blocked(x,z){return solidRects.some(([a,b,c,d])=>x+.48>a&&x-.48<b&&z+.48>c&&z-.48<d);}
 function safeName(v){return String(v||'OPERATOR').replace(/[^a-z0-9_-]/gi,'').slice(0,16)||'OPERATOR';}
 function snapshot(){const out={};for(const [id,p] of Object.entries(players))out[id]={name:p.name,team:p.team,x:p.x,z:p.z,yaw:p.yaw,health:p.health};return {players:out,scores:{...scores}};}
 function respawn(p){const [x,z]=pick(spawns[p.team]);p.x=x;p.z=z;p.health=100;p.lastSpawn=Date.now();}
@@ -41,7 +43,7 @@ io.on('connection',socket=>{
   // Server clamps movement coordinates and only accepts finite values.
   const x=Number(data?.x),z=Number(data?.z),yaw=Number(data?.yaw);
   if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(yaw))return;
-  p.x=clamp(x,-40,40);p.z=clamp(z,-38,38);p.yaw=yaw;
+  const nx=clamp(x,-41,41),nz=clamp(z,-39,39);if(!blocked(nx,p.z))p.x=nx;if(!blocked(p.x,nz))p.z=nz;p.yaw=yaw;
  });
  socket.on('shoot',data=>{
   const shooter=players[socket.id];if(!shooter||shooter.health<=0||roundOver)return;
