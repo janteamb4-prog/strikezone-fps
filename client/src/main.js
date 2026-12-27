@@ -9,8 +9,9 @@ scene.background = new THREE.Color(0x9ca9a9);
 scene.fog = new THREE.FogExp2(0x9ca9a9, 0.012);
 const camera = new THREE.PerspectiveCamera(78, innerWidth / innerHeight, 0.08, 260);
 camera.position.set(0, 1.7, 9);
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8));
+const renderer = new THREE.WebGLRenderer({ antialias: devicePixelRatio < 1.5, powerPreference: 'high-performance' });
+// Cap internal resolution to reduce GPU work on integrated graphics and mobile devices.
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.35));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -25,7 +26,7 @@ document.body.prepend(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xc9d8e0, 0x30332c, 1.55));
 const sun = new THREE.DirectionalLight(0xffe1b1, 3.2);
 sun.position.set(-24, 38, 16); sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(1024, 1024);
 sun.shadow.camera.left = -55; sun.shadow.camera.right = 55;
 sun.shadow.camera.top = 55; sun.shadow.camera.bottom = -55;
 sun.shadow.bias = -0.00015; sun.shadow.normalBias = 0.03;
@@ -132,6 +133,7 @@ const raycaster=new THREE.Raycaster();
 const clock=new THREE.Clock();
 const keys={};
 let joined=false,paused=false,playerId=null,playerTeam='blue',health=100,ammo=30,reserve=120,reloading=false;
+let networkSendTimer=0, minimapTimer=0;
 let yaw=0,pitch=0,velocityY=0,onGround=true,fireCooldown=0,damageCooldown=0,matchSeconds=300;
 const player={x:0,z:8};
 const remotePlayers=new Map();
@@ -214,8 +216,11 @@ function drawMinimap(){
  for(const p of remotePlayers.values()){c.fillStyle=p.data.team==='red'?'#e36e5f':'#75c6e8';c.beginPath();c.arc(90+p.target.x*1.55,90+p.target.z*1.55,4,0,Math.PI*2);c.fill();}
 }
 function animate(){
- requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
- if(joined&&!paused&&health>0){
+ requestAnimationFrame(animate);
+ // Do not render the 3D scene while the player is still in the lobby.
+ if(!joined)return;
+ const dt=Math.min(clock.getDelta(),.04);
+ if(!paused&&health>0){
   fireCooldown=Math.max(0,fireCooldown-dt);damageCooldown=Math.max(0,damageCooldown-dt);
   const forward=(keys.KeyW?1:0)-(keys.KeyS?1:0),side=(keys.KeyD?1:0)-(keys.KeyA?1:0);
   const speed=keys.ShiftLeft?10:6.2;
@@ -227,10 +232,15 @@ function animate(){
   velocityY-=18*dt;camera.position.y+=velocityY*dt;if(camera.position.y<=1.7){camera.position.y=1.7;velocityY=0;onGround=true;}
   camera.position.x=player.x;camera.position.z=player.z;camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
   weapon.position.x=THREE.MathUtils.lerp(weapon.position.x,.34+(side*.025),dt*10);weapon.position.z=THREE.MathUtils.lerp(weapon.position.z,-.58,dt*14);weapon.rotation.x=THREE.MathUtils.lerp(weapon.rotation.x,0,dt*12);
-  socket.emit('move',{x:player.x,z:player.z,yaw});
-  updateRemotes(dt);drawMinimap();
+  networkSendTimer += dt;
+  if(networkSendTimer >= 0.05){socket.emit('move',{x:player.x,z:player.z,yaw});networkSendTimer=0;}
+  minimapTimer += dt;
+  if(minimapTimer >= 0.1){drawMinimap();minimapTimer=0;}
+  updateRemotes(dt);
  }
  renderer.render(scene,camera);
 }
 animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));});
+// The boot overlay must not cover the lobby while waiting for the player to deploy.
+$('boot').classList.add('hidden');
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));});
