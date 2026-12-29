@@ -1,42 +1,54 @@
 import express from 'express';
+import { networkInterfaces } from 'node:os';
+import { execFile } from 'node:child_process';
 import { createServer } from 'node:http';
 import { Server } from 'socket.io';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-const __dirname=path.dirname(fileURLToPath(import.meta.url));
-const app=express(),httpServer=createServer(app),io=new Server(httpServer,{cors:{origin:true,methods:['GET','POST']}});
-const PORT=process.env.PORT||3000,DIST=path.resolve(__dirname,'../dist');
-app.use(express.static(DIST));app.get('/health',(req,res)=>res.json({ok:true,players:io.engine.clientsCount,rooms:rooms.size}));app.get('*',(req,res)=>res.sendFile(path.join(DIST,'index.html')));
-const MAX_PLAYERS=16,ROUND_SECONDS=300,RESPAWN_MS=10000;
-const rooms=new Map(),playerRoom=new Map(),lastShot=new Map();
-const spawns={blue:[[-31,0],[-31,8],[-31,-8],[-25,0]],red:[[31,0],[31,8],[31,-8],[25,0]]};
-const pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const solidRects=[[-44,-43,-42,42],[43,44,-42,42],[-44,44,-43,-41],[-44,44,41,43],[-36.6,-35.4,-22,-8],[-36.6,-1.4,-22.6,-21.4],[-24.5,-13.5,-8.6,-5.4],[10.6,23.4,-25.2,-22.8],[21.4,22.6,-28.6,-25.4],[26.4,27.6,14.4,17.6],[-31.5,-20.5,28.4,31.6],[-11.6,-8.4,10.5,13.5],[7.4,10.6,6.5,9.5],[24.4,27.6,-9.5,-6.5],[-28.6,-25.4,16.5,19.5],[23.4,26.6,23.5,26.5],[-4.6,-1.4,-32.5,-29.5]];
-function blocked(x,z){return solidRects.some(([a,b,c,d])=>x+.5>a&&x-.5<b&&z+.5>c&&z-.5<d)}
-function safeName(v){return String(v||'OPERATOR').replace(/[^a-z0-9_-]/gi,'').slice(0,16)||'OPERATOR'}
-function cleanRoomName(v){return String(v||'').replace(/[^a-z0-9 _-]/gi,'').trim().slice(0,24)||'Custom Lobby'}
-function makeCode(){let code;do{code=Math.random().toString(36).slice(2,7).toUpperCase()}while(rooms.has(code));return code}
-function createRoom(name='Public Match',id='PUBLIC'){return {id,name,players:{},scores:{blue:0,red:0},phase:'waiting',roundSeconds:ROUND_SECONDS,roundOver:false,startTimer:null,hostId:null,createdAt:Date.now()}}
-rooms.set('PUBLIC',createRoom('Public Match','PUBLIC'));
-function snapshot(r){const out={};for(const [id,p] of Object.entries(r.players))out[id]={name:p.name,team:p.team,x:p.x,z:p.z,yaw:p.yaw,health:p.health,weapon:p.weapon,moving:p.moving,crouching:p.crouching,sliding:p.sliding,alive:p.alive,ready:p.ready};return {roomId:r.id,roomName:r.name,players:out,scores:{...r.scores},phase:r.phase,hostId:r.hostId,readyCount:Object.values(r.players).filter(p=>p.ready).length,playerCount:Object.keys(r.players).length}}
-function emitState(r){io.to(r.id).emit('state',snapshot(r));emitRoomList()}
-function roomList(){return [...rooms.values()].filter(r=>r.phase==='waiting'&&Object.keys(r.players).length<MAX_PLAYERS).sort((a,b)=>b.createdAt-a.createdAt).map(r=>({id:r.id,name:r.name,players:Object.keys(r.players).length,maxPlayers:MAX_PLAYERS,host:r.players[r.hostId]?.name||'Host',phase:r.phase}))}
-function emitRoomList(){io.emit('roomList',roomList())}
-function spawn(p,r){const [x,z]=pick(spawns[p.team]);p.x=x;p.z=z;p.health=100;p.alive=true;p.moving=false;p.crouching=false;p.sliding=false;p.respawnAt=0;io.to(p.id).emit('respawned',{x,z,health:100})}
-function beginCountdown(r,force=false){if(r.phase!=='waiting'||r.startTimer||Object.keys(r.players).length<2||(!force&&!Object.values(r.players).every(p=>p.ready)))return;r.phase='starting';io.to(r.id).emit('lobbyCountdown',{seconds:3});r.startTimer=setTimeout(()=>{if(Object.keys(r.players).length<2){r.phase='waiting';r.startTimer=null;emitState(r);return}r.phase='playing';for(const p of Object.values(r.players))spawn(p,r);io.to(r.id).emit('matchStarted');emitState(r);r.startTimer=null},3000);emitState(r)}
-function leaveRoom(socket){const rid=playerRoom.get(socket.id),r=rooms.get(rid);if(!r)return;delete r.players[socket.id];playerRoom.delete(socket.id);socket.leave(r.id);if(r.hostId===socket.id){r.hostId=Object.keys(r.players)[0]||null;if(r.hostId)io.to(r.hostId).emit('hostAssigned')}if(r.phase==='waiting'&&Object.keys(r.players).length<2&&r.startTimer){clearTimeout(r.startTimer);r.startTimer=null;r.phase='waiting'}if(!Object.keys(r.players).length&&r.id!=='PUBLIC')rooms.delete(r.id);else emitState(r);emitRoomList()}
-io.on('connection',socket=>{
- socket.on('listRooms',()=>socket.emit('roomList',roomList()));
- socket.on('createRoom',data=>{if(playerRoom.has(socket.id)){socket.emit('roomError',{message:'Leave your current lobby before creating another.'});return}const id=makeCode(),r=createRoom(cleanRoomName(data?.name),id);rooms.set(id,r);socket.emit('roomCreated',{id,name:r.name});emitRoomList()});
- socket.on('deleteRoom',()=>{const rid=playerRoom.get(socket.id),r=rooms.get(rid);if(!r||r.id==='PUBLIC'||r.hostId!==socket.id||r.phase!=='waiting'){socket.emit('roomError',{message:'Only the host can delete their custom lobby while it is waiting.'});return}if(r.startTimer)clearTimeout(r.startTimer);for(const id of Object.keys(r.players)){const member=io.sockets.sockets.get(id);playerRoom.delete(id);member?.leave(r.id);member?.emit('lobbyDeleted',{roomName:r.name});}rooms.delete(r.id);emitRoomList();});
- socket.on('join',data=>{if(playerRoom.has(socket.id))leaveRoom(socket);const rid=String(data?.roomId||'PUBLIC').toUpperCase(),r=rooms.get(rid);if(!r){socket.emit('roomError',{message:'That lobby no longer exists.'});return}if(r.phase!=='waiting'||Object.keys(r.players).length>=MAX_PLAYERS){socket.emit('roomError',{message:'That lobby is full or already in progress.'});return}const blue=Object.values(r.players).filter(p=>p.team==='blue').length,red=Object.values(r.players).filter(p=>p.team==='red').length,team=blue<=red?'blue':'red';if(!r.hostId)r.hostId=socket.id;r.players[socket.id]={id:socket.id,name:safeName(data?.name),team,x:team==='blue'?-31:31,z:0,yaw:0,health:100,weapon:'M4',moving:false,crouching:false,sliding:false,alive:false,ready:false,respawnAt:0};playerRoom.set(socket.id,rid);socket.join(rid);socket.emit('joined',{id:socket.id,team,phase:r.phase,isHost:r.hostId===socket.id,roomId:rid,roomName:r.name});emitState(r)});
- socket.on('ready',()=>{const r=rooms.get(playerRoom.get(socket.id)),p=r?.players[socket.id];if(!p||r.phase!=='waiting')return;p.ready=!p.ready;emitState(r);beginCountdown(r)});
- socket.on('hostStart',()=>{const r=rooms.get(playerRoom.get(socket.id));if(!r||socket.id!==r.hostId)return;if(Object.keys(r.players).length<2){socket.emit('hostError',{message:'At least two players must join this lobby.'});return}for(const p of Object.values(r.players))p.ready=true;beginCountdown(r,true)});
- socket.on('kickUnready',targetId=>{const r=rooms.get(playerRoom.get(socket.id));if(!r||socket.id!==r.hostId||r.phase!=='waiting')return;const target=r.players[targetId];if(!target||target.ready||targetId===r.hostId)return;io.to(targetId).emit('kicked',{reason:'Removed by host: not ready'});io.sockets.sockets.get(targetId)?.disconnect(true)});
- socket.on('move',d=>{const r=rooms.get(playerRoom.get(socket.id)),p=r?.players[socket.id];if(!p||!p.alive||r.phase!=='playing')return;const x=Number(d?.x),z=Number(d?.z),yaw=Number(d?.yaw);if(![x,z,yaw].every(Number.isFinite))return;const nx=clamp(x,-41,41),nz=clamp(z,-39,39);if(!blocked(nx,p.z))p.x=nx;if(!blocked(p.x,nz))p.z=nz;p.yaw=yaw;p.weapon=String(d.weapon||p.weapon).slice(0,20);p.moving=!!d.moving;p.crouching=!!d.crouching;p.sliding=!!d.sliding});
- socket.on('shoot',d=>{const r=rooms.get(playerRoom.get(socket.id)),a=r?.players[socket.id];if(!a?.alive||r.phase!=='playing'||r.roundOver)return;const now=Date.now();if(now-(lastShot.get(socket.id)||0)<75)return;lastShot.set(socket.id,now);const o=d?.origin,v=d?.direction;if(!o||!v||![o.x,o.y,o.z,v.x,v.y,v.z].every(Number.isFinite))return;io.to(r.id).emit('shotFired',{id:socket.id,weapon:a.weapon||'M4'});const t=r.players[d?.targetId];if(!t?.alive||!t.health||t.team===a.team)return;const dx=t.x-o.x,dy=(t.crouching?.85:1.25)-o.y,dz=t.z-o.z,proj=dx*v.x+dy*v.y+dz*v.z;if(proj<0||proj>90)return;const qx=o.x+v.x*proj,qy=o.y+v.y*proj,qz=o.z+v.z*proj;if(Math.hypot(t.x-qx,1.15-qy,t.z-qz)>1.25)return;t.health=Math.max(0,t.health-34);io.to(t.id).emit('damage',{amount:34,from:a.name,health:t.health});socket.emit('hit',{killed:t.health<=0});if(t.health<=0){t.alive=false;t.respawnAt=Date.now()+RESPAWN_MS;r.scores[a.team]++;io.to(r.id).emit('kill',{killer:a.name,victim:t.name});io.to(t.id).emit('death',{respawnMs:RESPAWN_MS});setTimeout(()=>{const current=r.players[t.id];if(current&&r.phase==='playing')spawn(current,r)},RESPAWN_MS)}emitState(r)});
- socket.on('throwGrenade',d=>{const r=rooms.get(playerRoom.get(socket.id)),p=r?.players[socket.id];if(!p?.alive||r.phase!=='playing')return;const o=d?.origin,v=d?.direction;if(!o||!v||![o.x,o.y,o.z,v.x,v.y,v.z].every(Number.isFinite))return;const id=`${socket.id}-${Date.now()}`,start={x:o.x,y:o.y,z:o.z},end={x:clamp(start.x+v.x*13,-40,40),y:Math.max(.3,start.y+Math.max(.12,v.y)*4),z:clamp(start.z+v.z*13,-38,38)};io.to(r.id).emit('grenadeThrown',{id,owner:socket.id,from:start,to:end});setTimeout(()=>{io.to(r.id).emit('grenadeExplode',{id,position:end});for(const t of Object.values(r.players)){if(!t.alive)continue;const dist=Math.hypot(t.x-end.x,t.z-end.z);if(dist<7){const damage=Math.round(100*(1-dist/7));t.health=Math.max(0,t.health-damage);io.to(t.id).emit('damage',{amount:damage,from:'GRENADE',health:t.health});if(t.health<=0){t.alive=false;io.to(t.id).emit('death',{respawnMs:RESPAWN_MS});setTimeout(()=>{const cur=r.players[t.id];if(cur&&r.phase==='playing')spawn(cur,r)},RESPAWN_MS)}}}emitState(r)},1500)});
- socket.on('disconnect',()=>{leaveRoom(socket);lastShot.delete(socket.id)});
+import { attachGame } from './game.js';
+
+const app = express(),
+  server = createServer(app),
+  io = new Server(server);
+const dist = fileURLToPath(new URL('../dist/', import.meta.url));
+const rooms = attachGame(io);
+app.get('/health', (_, res) =>
+  res.json({ ok: true, players: io.engine.clientsCount, rooms: rooms.size }),
+);
+app.use(
+  express.static(dist, {
+    setHeaders(res, file) {
+      if (file.endsWith('.html')) res.set('Cache-Control', 'no-cache');
+    },
+  }),
+);
+app.get('*', (_, res) => res.sendFile(path.join(dist, 'index.html')));
+server.listen(process.env.PORT || 3000, '0.0.0.0', () => {
+  const port = server.address().port;
+  const local = 'http://localhost:' + port;
+  console.log('Strikezone is ready at ' + local);
+  if (process.argv.includes('--open')) {
+    let interfaces = {};
+    try {
+      interfaces = networkInterfaces();
+    } catch {
+      console.log('Could not detect a local network address. Using localhost.');
+    }
+    const addresses = Object.values(interfaces)
+      .flat()
+      .filter(
+        (net) =>
+          net.family === 'IPv4' &&
+          !net.internal &&
+          /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(net.address),
+      )
+      .map((net) => 'http://' + net.address + ':' + port);
+    for (const url of addresses) console.log('Same network  ' + url);
+    const url = addresses.length === 1 ? addresses[0] : local;
+    if (process.platform === 'win32')
+      execFile('rundll32.exe', ['url.dll,FileProtocolHandler', url], (err) => {
+        if (err) console.log('Open ' + url + ' in a desktop browser.');
+      });
+    console.log('Keep this window open to host. Press Ctrl+C to stop.');
+  }
 });
-setInterval(()=>{for(const r of rooms.values()){if(r.phase==='playing'&&!r.roundOver){r.roundSeconds=Math.max(0,r.roundSeconds-1);io.to(r.id).emit('roundClock',r.roundSeconds);if(r.roundSeconds===0){r.roundOver=true;r.phase='ended';io.to(r.id).emit('roundEnd',{winner:r.scores.blue===r.scores.red?'draw':r.scores.blue>r.scores.red?'blue':'red'})}}if(Object.keys(r.players).length)emitState(r)}},1000);
-httpServer.listen(PORT,'0.0.0.0',()=>console.log(`STRIKEZONE server listening on ${PORT}`));

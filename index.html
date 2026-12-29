@@ -1,32 +1,295 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><meta name="theme-color" content="#080d12"/><title>STRIKEZONE // Online Combat</title></head>
-<body><div id="app">
-<div id="boot"><div class="boot-mark">SZ</div><div>INITIALIZING COMBAT SYSTEMS</div><div class="boot-line"><i></i></div></div>
-<div id="damage-vignette"></div><div id="damage-direction"></div><div id="scope-overlay" class="scope-overlay hidden"><div class="scope-ring"><i></i><b></b></div></div>
-<div id="hud" class="hidden">
- <div class="topbar"><div class="brand">STRIKE<span>ZONE</span><small> // LIVE COMBAT</small></div><div class="match-info"><span class="live-dot"></span><span id="connection">CONNECTING</span><b id="match-clock">05:00</b></div></div>
- <div class="scoreboard"><div class="team blue"><small>PHANTOM</small><b id="blue-score">0</b></div><div class="score-divider">—</div><div class="team red"><small>VANGUARD</small><b id="red-score">0</b></div></div>
- <div class="crosshair" id="crosshair"><i></i><i></i><i></i><i></i><b></b></div><div class="hit-marker hidden" id="hit-marker">✕</div><div class="center-message" id="center-message"></div>
- <div class="bottom-left"><div class="player-tag"><span class="status-dot"></span><span id="player-name">OPERATOR</span></div><div class="health"><div id="health-fill"></div></div><div class="health-label"><span>VITALS</span><b id="health-text">100</b></div></div>
- <div class="bottom-right"><div class="weapon-name" id="weapon-label">M4 CARBINE</div><div class="ammo"><b id="ammo">30</b><span>/ <span id="reserve-ammo">120</span></span></div><div class="ammo-hint">[R] RELOAD · SCROLL SWITCH · RMB AIM</div></div>
- <div class="killfeed" id="killfeed"></div><div class="minimap"><canvas id="minimap" width="180" height="180"></canvas><span>N</span></div>
- <div class="controls-hint">WASD MOVE · LMB FIRE · RMB SCOPE · SCROLL WEAPON · SHIFT SPRINT · CTRL/C CROUCH · SHIFT WHILE MOVING SLIDE · G GRENADE</div>
-</div>
-<div id="lobby" class="overlay"><div class="lobby-card lobby-wide">
- <div class="eyebrow"><span class="live-dot"></span> MULTIPLAYER // PUBLIC MATCH</div><h1>ENTER THE<br><em>FIGHT.</em></h1><p class="intro">Build your kit, choose your operator setup, and deploy to The Depot.</p>
- <label>OPERATOR CALLSIGN<input id="callsign" maxlength="16" value="ROOKIE" autocomplete="off"/></label>
- <div class="loadout-grid"><div class="loadout-title">SELECT YOUR LOADOUT</div>
-  <label>PRIMARY WEAPON<select id="loadout-primary"><option value="M4">M4 Carbine</option><option value="AK47">AK-47</option><option value="MP5">MP5 SMG</option><option value="SCAR">SCAR-H</option><option value="M249">M249 LMG</option><option value="M1014">M1014 Shotgun</option><option value="M24">M24 Marksman</option></select></label>
-  <label>SECONDARY WEAPON<select id="loadout-secondary"><option value="PISTOL">P226 Pistol</option></select></label>
-  <div class="kit-item"><small>MELEE</small><b>Combat Knife</b></div><div class="kit-item"><small>LETHAL</small><b>Frag Grenade × 3</b></div>
- </div>
- <section class="room-browser" aria-label="Lobby browser"><div class="room-browser-head"><b>LOBBY BROWSER</b><button id="refresh-rooms" type="button">REFRESH</button></div><div class="create-room-row"><input id="new-room-name" maxlength="24" placeholder="New lobby name (e.g. Friday Squad)"/><button id="create-room" type="button">CREATE LOBBY</button></div><div id="room-list" class="room-list"><div class="room-empty">Loading available lobbies…</div></div><div class="selected-room" id="selected-room">SELECT A LOBBY TO JOIN · PUBLIC IS THE DEFAULT</div></section>
- <div class="mode-row"><div><small>GAME MODE</small><b>TEAM DEATHMATCH</b></div><div><small>MAP</small><b>THE DEPOT</b></div><div><small>PLAYERS</small><b>2–16</b></div></div>
- <div class="lobby-actions"><button id="join-btn">JOIN SQUAD <span>→</span></button><button id="settings-open" class="settings-button">SETTINGS</button></div>
- <div class="lobby-foot"><span>BUILD 0.2.0 // WEBGL</span><span id="lobby-status">WAITING FOR DEPLOYMENT</span></div>
- </div><div class="lobby-side"><div class="side-label">TACTICAL BRIEFING</div><h2>THE DEPOT</h2><p>Industrial outskirts. Multiple lanes, close-quarter interiors, hard cover and flanking routes.</p><div class="brief-stats"><div><b>07</b><span>PRIMARY KITS</span></div><div><b>05:00</b><span>ROUND</span></div><div><b>16</b><span>OPERATORS</span></div></div><div class="side-note">WAIT FOR 2+ OPERATORS · ALL PLAYERS READY TO START<br>SHIFT SPRINT · CTRL/C SLIDE/CROUCH · G THROW GRENADE<br>RIGHT CLICK SCOPE · SCROLL SWITCH WEAPON</div></div>
-</div>
-<div id="settings-panel" class="settings-panel hidden"><div class="settings-head"><b>GAME SETTINGS</b><button id="settings-close">✕</button></div><label>MOUSE SENSITIVITY <output id="sensitivity-value">1.0</output><input id="mouse-sensitivity" type="range" min="0.2" max="3" step="0.1" value="1"/></label><div class="bind-grid"><label>RELOAD KEY<input id="bind-reload" value="KeyR"/></label><label>JUMP KEY<input id="bind-jump" value="Space"/></label><label>SPRINT KEY<input id="bind-sprint" value="ShiftLeft"/></label></div><small>Use browser KeyboardEvent.code values, e.g. KeyR, Space, ShiftLeft.</small></div>
-<div id="pause" class="overlay hidden"><div class="pause-card"><div class="eyebrow">COMBAT PAUSED</div><h2>REGROUP.</h2><p>Click resume to return to the field.</p><button id="resume-btn">RESUME COMBAT →</button><button class="secondary" id="leave-btn">LEAVE MATCH</button></div></div>
-<div id="death" class="death-flash hidden"><div>ELIMINATED</div><small>RESPAWNING…</small></div>
-</div><script type="module" src="/client/src/main.js"></script></body></html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <meta name="theme-color" content="#080d12" />
+    <title>Strikezone | Multiplayer</title>
+  </head>
+  <body>
+    <div id="app">
+      <div id="boot">
+        <div class="boot-mark">SZ</div>
+        <div>LOADING STRIKEZONE</div>
+        <div class="boot-line"><i></i></div>
+      </div>
+      <div id="damage-vignette"></div>
+      <div id="damage-direction"></div>
+      <div id="scope-overlay" class="scope-overlay hidden">
+        <div class="scope-ring"><i></i><b></b></div>
+      </div>
+      <div id="hud" class="hidden">
+        <div class="topbar">
+          <div class="brand">STRIKE<span>ZONE</span><small> // LIVE COMBAT</small></div>
+          <div class="match-info">
+            <span class="live-dot"></span><span id="connection">CONNECTING</span
+            ><b id="match-clock">05:00</b>
+          </div>
+        </div>
+        <div class="scoreboard">
+          <div class="team blue"><small>PHANTOM</small><b id="blue-score">0</b></div>
+          <div class="score-divider">—</div>
+          <div class="team red"><small>VANGUARD</small><b id="red-score">0</b></div>
+        </div>
+        <div class="crosshair" id="crosshair"><i></i><i></i><i></i><i></i><b></b></div>
+        <div class="hit-marker hidden" id="hit-marker">✕</div>
+        <div class="center-message" id="center-message"></div>
+        <div class="bottom-left">
+          <div class="player-tag">
+            <span class="status-dot"></span><span id="player-name">OPERATOR</span>
+          </div>
+          <div class="health"><div id="health-fill"></div></div>
+          <div class="health-label"><span>VITALS</span><b id="health-text">100</b></div>
+        </div>
+        <div class="bottom-right">
+          <div class="weapon-name" id="weapon-label">M4 CARBINE</div>
+          <div class="ammo">
+            <b id="ammo">30</b><span>/ <span id="reserve-ammo">120</span></span>
+          </div>
+          <div class="ammo-hint">[R] RELOAD · SCROLL SWITCH · RMB AIM</div>
+        </div>
+        <div class="killfeed" id="killfeed"></div>
+        <div class="minimap"><canvas id="minimap" width="180" height="180"></canvas><span>N</span></div>
+        <div class="controls-hint" id="controls-hint"></div>
+        <div id="movement-hud"></div>
+        <div id="stats" class="hidden"></div>
+      </div>
+      <div id="lobby">
+        <header class="mast">
+          <div class="wordmark"><i></i>STRIKE<span>ZONE</span></div>
+          <div class="mast-tools">
+            <span id="online" role="status">Connecting</span
+            ><button class="bare" id="settings-open" aria-label="Settings">
+              <i data-icon="Settings"></i> <span>Settings</span>
+            </button>
+          </div>
+        </header>
+        <main>
+          <div class="menu" id="browse">
+            <div class="eyeline" id="eyebrow">Team deathmatch</div>
+            <h1 id="title">Multiplayer</h1>
+            <div class="profile">
+              <label
+                ><i data-icon="UserRound"></i><span>Callsign</span
+                ><input
+                  id="callsign"
+                  aria-label="Callsign"
+                  maxlength="16"
+                  value="Rookie"
+                  autocomplete="off"
+                  spellcheck="false" /><i data-icon="Pencil"></i
+              ></label>
+              <label
+                ><i data-icon="Crosshair"></i><span>Primary weapon</span
+                ><select id="loadout-primary">
+                  <option value="M4">M4 Carbine</option>
+                  <option value="AK47">AK-47</option>
+                  <option value="MP5">MP5 SMG</option>
+                  <option value="SCAR">SCAR-H</option>
+                  <option value="M249">M249 LMG</option>
+                  <option value="M1014">M1014 Shotgun</option>
+                  <option value="M24">M24 Marksman</option></select
+                ><i data-icon="ChevronDown"></i
+              ></label>
+            </div>
+            <div id="find">
+              <div class="pair">
+                <button id="quick" class="primary" data-needs-server>
+                  <i data-icon="ChevronsRight"></i>Quick play
+                </button>
+                <button id="custom" class="secondary"><i data-icon="Plus"></i>Create lobby</button>
+              </div>
+              <section class="panel browser">
+                <div class="panel-head">
+                  <h2>Open lobbies</h2>
+                  <span id="room-count">0</span
+                  ><button class="bare" id="refresh-rooms"><i data-icon="RefreshCw"></i> Refresh</button>
+                </div>
+                <div id="room-list" class="room-list"></div>
+                <form id="join-code" class="code-form">
+                  <label class="code-box"
+                    ><i data-icon="KeyRound"></i
+                    ><input
+                      id="room-code"
+                      aria-label="Lobby code or invite link"
+                      placeholder="Enter lobby code"
+                      autocomplete="off"
+                      spellcheck="false"
+                      maxlength="512"
+                  /></label>
+                  <button class="join" data-needs-server>Join <i data-icon="ArrowRight"></i></button>
+                </form>
+              </section>
+            </div>
+            <form id="create-form" class="hidden">
+              <section class="panel creation">
+                <label class="field"
+                  >Lobby name<input
+                    id="new-room-name"
+                    placeholder="My lobby"
+                    maxlength="24"
+                    autocomplete="off"
+                /></label>
+                <div class="setup-row">
+                  <div>
+                    <h2><i data-icon="Bot"></i> Bots</h2>
+                    <small id="fill-text"></small>
+                  </div>
+                  <div class="stepper">
+                    <button type="button" class="bare" id="less" aria-label="Remove bot">
+                      <i data-icon="Minus"></i>
+                    </button>
+                    <output id="number">5</output
+                    ><button type="button" class="bare" id="more" aria-label="Add bot">
+                      <i data-icon="Plus"></i>
+                    </button>
+                  </div>
+                </div>
+                <fieldset id="difficulty">
+                  <legend>Bot difficulty</legend>
+                  <label><input name="skill" type="radio" value="easy" />Easy</label
+                  ><label><input name="skill" type="radio" value="normal" checked />Normal</label
+                  ><label><input name="skill" type="radio" value="hard" />Hard</label>
+                </fieldset>
+                <p id="rules"></p>
+              </section>
+              <div class="pair">
+                <button data-needs-server class="primary" id="create-room">
+                  Create lobby <i data-icon="ArrowRight"></i></button
+                ><button type="button" class="secondary" id="cancel-create">Back</button>
+              </div>
+            </form>
+          </div>
+          <div class="menu hidden" id="staging">
+            <div class="stage-title">
+              <div class="eyeline" id="role"></div>
+              <button id="exit-room" class="bare"><i data-icon="LogOut"></i> Leave</button>
+            </div>
+            <h1 id="room-name"></h1>
+            <div class="invite">
+              <span>Lobby code</span><strong id="invite-code"></strong
+              ><button id="copy-invite" class="bare"><i data-icon="Link2"></i>Copy invite</button>
+            </div>
+            <input id="invite-url" readonly class="hidden" aria-label="Copy this invite link" />
+            <div id="result" class="hidden"></div>
+            <section class="panel teams">
+              <div class="panel-head">
+                <h2>Roster</h2>
+                <span id="totals"></span>
+              </div>
+              <div class="lineups">
+                <div>
+                  <h3>Phantom <span id="blue-total"></span></h3>
+                  <div id="blue-players"></div>
+                </div>
+                <div>
+                  <h3>Vanguard <span id="red-total"></span></h3>
+                  <div id="red-players"></div>
+                </div>
+              </div>
+              <div id="tune" class="hidden">
+                <label
+                  ><i data-icon="Bot"></i>Bots<select
+                    id="stage-count"
+                    aria-label="Number of bots"
+                  ></select
+                ></label>
+                <label
+                  >Difficulty<select id="stage-skill">
+                    <option value="easy">Easy</option>
+                    <option value="normal">Normal</option>
+                    <option value="hard">Hard</option>
+                  </select></label
+                >
+              </div>
+            </section>
+            <div id="waiting" aria-live="polite"></div>
+            <div class="pair hidden" id="host-controls">
+              <button class="primary" id="host-start"><i data-icon="Play"></i>Start match</button>
+              <button class="secondary danger" id="host-delete">
+                <i data-icon="Trash2"></i>Delete lobby
+              </button>
+            </div>
+            <button class="primary hidden" id="ready" aria-pressed="false">Ready</button>
+          </div>
+          <aside>
+            <div class="eyeline"><i data-icon="MapPin"></i>Map</div>
+            <h2>The Depot</h2>
+            <div class="map-facts">
+              <span><i data-icon="Timer"></i>5 min</span
+              ><span><i data-icon="Users"></i>2–16 players</span>
+            </div>
+          </aside>
+        </main>
+        <footer>
+          <span
+            ><i data-icon="Zap"></i>
+            <span id="tip-sprint"
+              >Sprint with <kbd>Shift</kbd> + <kbd>W</kbd>, then tap <kbd>C</kbd> or <kbd>Ctrl</kbd> to
+              slide</span
+            ></span
+          >
+          <button id="help" class="bare"><i data-icon="Keyboard"></i> Controls</button>
+        </footer>
+        <div id="lobby-status" role="status" class="hidden"></div>
+      </div>
+      <dialog id="settings-panel">
+        <div class="panel-head">
+          <h2>Controls</h2>
+          <button class="bare" id="settings-close" aria-label="Close"><i data-icon="X"></i></button>
+        </div>
+        <div class="settings-content">
+          <label
+            >Mouse sensitivity <output id="sensitivity-value">1.0</output
+            ><input id="mouse-sensitivity" type="range" min="0.2" max="3" step="0.1" value="1"
+          /></label>
+          <dl>
+            <dt>Move</dt>
+            <dd>W A S D</dd>
+            <dt>Fire / aim</dt>
+            <dd>Left / right click</dd>
+            <dt>Switch weapons</dt>
+            <dd>Wheel or 1 – 4</dd>
+            <dt>Crouch / slide while sprinting</dt>
+            <dd>C or Ctrl</dd>
+            <dt>Throw frag</dt>
+            <dd>G</dd>
+            <dt>Scoreboard</dt>
+            <dd>Tab</dd>
+            <dt>Open menu</dt>
+            <dd>Esc</dd>
+          </dl>
+          <p>Select an action and press a key to rebind it.</p>
+          <div class="bindings">
+            <label>Reload<button id="bind-reload">R</button></label
+            ><label>Jump<button id="bind-jump">Space</button></label
+            ><label>Sprint<button id="bind-sprint">Shift</button></label>
+          </div>
+        </div>
+      </dialog>
+      <dialog id="confirm">
+        <div class="settings-content">
+          <h2>Delete lobby?</h2>
+          <p>Everyone in this room will return to the lobby browser.</p>
+          <form method="dialog" class="pair">
+            <button class="secondary" value="cancel" autofocus>Cancel</button
+            ><button class="primary" value="delete">Delete</button>
+          </form>
+        </div>
+      </dialog>
+      <div id="pause" class="overlay hidden">
+        <div class="pause-card">
+          <h2 id="pause-title">Match live</h2>
+          <p id="pause-info">Click to capture your mouse.</p>
+          <button id="resume-btn">Enter match</button
+          ><button class="secondary" id="leave-btn">Leave match</button>
+        </div>
+      </div>
+      <div id="death" class="death-flash hidden">
+        <div>Eliminated</div>
+        <small>Respawning…</small>
+      </div>
+    </div>
+    <script type="module" src="/client/src/main.js"></script>
+  </body>
+</html>
