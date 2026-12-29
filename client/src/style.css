@@ -458,56 +458,33 @@ canvas.webgl {
 .scope-overlay {
   position: fixed;
   inset: 0;
-  z-index: 7;
   pointer-events: none;
-  background: radial-gradient(circle at center, transparent 0 24%, #05080c 25% 100%);
+  background: radial-gradient(
+    ellipse at center,
+    transparent 32%,
+    rgba(10, 17, 22, 0.05) 55%,
+    rgba(6, 13, 21, 0.37) 100%
+  );
   display: grid;
   place-items: center;
 }
-.scope-ring {
-  width: min(66vh, 66vw);
-  height: min(66vh, 66vw);
-  border: 3px solid #111;
+#scope-glass {
+  width: 49.5vmin;
+  height: 49.5vmin;
   border-radius: 50%;
-  box-shadow: 0 0 0 200vmax #05080c;
-  position: relative;
   overflow: hidden;
-  background: radial-gradient(circle, transparent 0 48%, #1118 100%);
 }
-.scope-ring:before,
-.scope-ring:after {
-  content: '';
+#zoom {
   position: absolute;
-  background: #111;
-  opacity: 0.9;
-}
-.scope-ring:before {
-  width: 1px;
-  height: 100%;
+  top: calc(50% + 20vmin);
   left: 50%;
-  top: 0;
-}
-.scope-ring:after {
-  height: 1px;
-  width: 100%;
-  top: 50%;
-  left: 0;
-}
-.scope-ring i {
-  position: absolute;
-  inset: 8%;
-  border: 1px solid #d9d6c8aa;
-  border-radius: 50%;
-}
-.scope-ring b {
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  border: 1px solid #d7b879;
-  border-radius: 50%;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
+  transform: translateX(-50%);
+  font: 600 14px Barlow;
+  color: #fafae6;
+  text-shadow:
+    0 0 3px #000,
+    0 1px 4px #000;
+  letter-spacing: 0.1em;
 }
 :root {
   --fire: #ff7735;
@@ -1624,4 +1601,106 @@ dd {
   .room-row > svg {
     display: none;
   }
+}
+
+.settings-content .quality {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.quality select {
+  padding: 7px;
+  background: #27343b;
+  font-size: 14px;
+  color: white;
+}
+#graphics-hint {
+  display: block;
+  color: #ffb276;
+  margin-bottom: 12px;
+}
+.aiming .controls-hint,
+.aiming .crosshair,
+.aiming .ammo-hint,
+.aiming .brand,
+.aiming #movement-hud {
+  display: none;
+}
+.aiming .scoreboard {
+  left: 28px;
+  top: 21px;
+  transform: none;
+  gap: 10px;
+  padding: 4px 14px;
+}
+.aiming .topbar {
+  justify-content: flex-end;
+}
+.aiming .center-message {
+  top: 88%;
+}
+.aiming .minimap {
+  width: 95px;
+  height: 95px;
+  opacity: 0.86;
+  top: 78px;
+}
+.aiming #hit-marker {
+  color: #ffeebd;
+}
+.aiming .killfeed {
+  top: 60px;
+}
+.aiming .bottom-left,
+.aiming .bottom-right {
+  bottom: 20px;
+}
+@media (max-width: 800px) {
+  .aiming .team small,
+  .aiming .minimap {
+    display: none;
+  }
+}
+.topbar,
+.controls-hint {
+  font-family: Barlow, sans-serif;
+}
+
+@media (min-width: 850px) {
+  .scoreboard {
+    top: 13px;
+    padding: 5px 18px;
+    gap: 16px;
+  }
+}
+@media (max-height: 625px) {
+  .minimap {
+    width: 97px;
+    height: 97px;
+    top: 63px;
+  }
+  .topbar .brand small {
+    display: none;
+  }
+  .scoreboard {
+    top: 14px;
+    gap: 11px;
+    padding: 5px 12px;
+  }
+  .team small {
+    display: none;
+  }
+}
+@keyframes hide-training-hints {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+#hud:not(.hidden) .controls-hint,
+#hud:not(.hidden) .ammo-hint {
+  animation: hide-training-hints 1s 7s forwards;
 }

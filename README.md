@@ -1,6 +1,27 @@
-# Strikezone 1.1 • Multiplayer and custom lobbies
+# Strikezone 1.2 • The Depot graphics update
 
 Team deathmatch on The Depot for 2–16 participants, including bots. This ZIP includes the source, built browser game, Node server, tests and deployment configuration.
+
+## What to try first
+
+- Hold **right mouse** with a firearm. The lens starts at **4×**. Scroll up or down while aiming for **2×, 3×, 4× or 6×**. Put the tip of the red chevron on the target. Release right mouse to return to your normal weapon view.
+- Look across the loading yard toward the sunset. The new depot includes weathered siding, steel trusses, shipping containers, cranes and chain-link fencing. Moving players wear fitted gear and have articulated running, crouching and sliding poses.
+- Choose **Settings → Graphics** before joining. **Balanced** is the default. **High** increases shadow resolution and the maximum display resolution. **Performance** lowers resolution and shadow detail and disables real-time reflection rays. The main settings apply immediately. Reload once to also update anti-aliasing and grass density. Your browser saves the setting when local storage is available.
+- Enable hardware acceleration. Aiming renders a second view inside the lens. Try Performance if your computer struggles with this.
+
+### Lighting and graphics limits
+
+The game uses WebGL 2. Balanced and High trace reflection rays on wet asphalt against simplified static geometry and the sky. Moving players cast shadows but do not appear in puddle reflections. A baked ground map supplies ambient occlusion at every quality level. Direct sunlight uses shadow maps. This is hybrid rendering with no full-scene path tracing or hardware RTX requirement. The models are procedural, and distant scenery is a panorama.
+
+The graphics ship in `public/graphics/`. The build copies them automatically. Developers can regenerate the 512 × 512 ground occlusion map with `node tools/bake.mjs` after editing the lighting geometry in `shared/lighting.js`. The bake traces 96 rays per texel and runs separately from the game server.
+
+## Update an existing GitHub and Render installation
+
+1. Extract the ZIP and open the inner **strikezone** folder. Check that **package.json** is directly inside it.
+2. At the root of your **strikezone-fps** repository on **main**, use **Add file → Upload files**. Drag the contents of **strikezone** onto the page. Leave out **dist** and **node_modules**. Include **tools**, **client**, **shared**, **server**, **public**, **test** and the root files. Keep their folder structure. The ZIP and its outer folder do not go in the repository.
+3. Confirm that **public/graphics/port.webp**, **public/graphics/occlusion.bin**, **client/src/optic.js** and **shared/lighting.js** are present. Commit the change. Tell players before redeploying because the server restart clears current rooms.
+4. For the existing Render Web Service, keep its linked branch on **main**. The project uses `npm ci --include=dev && npm run build` and `npm start`. If automatic deployment is off, use **Manual Deploy → Deploy latest commit**.
+5. Once the deployment is live, open the public URL and press **Ctrl + F5**. Check for **Settings → Graphics**. Try a lobby with one bot, then hold right mouse and use the scroll wheel to check the new optics.
 
 ## Play on Windows
 
@@ -37,9 +58,10 @@ Team deathmatch on The Depot for 2–16 participants, including bots. This ZIP i
 | Crouch | Hold C or Ctrl outside a sprint |
 | Jump or break out of a slide | Space |
 | Shoot or use selected item | Left click. Hold for automatic rifles, SMGs and LMGs |
-| Aim | Hold right click |
+| Aim with a firearm | Hold right click |
+| Change magnification | Scroll while aiming |
 | Reload | R |
-| Primary, pistol, knife, frag | 1, 2, 3, 4 or scroll |
+| Primary, pistol, knife, frag | 1, 2, 3, 4 or scroll when not aiming |
 | Quick throw | G, three frags per life |
 | Scoreboard | Hold Tab |
 | Release mouse and open match menu | Esc. The round continues |
@@ -48,10 +70,11 @@ A slide keeps its initial direction as you look around. It lasts up to 0.76 seco
 
 ## Run from a terminal
 
-From the extracted project folder, with Node.js and npm installed:
+Use the commands below in the extracted project folder with Node.js and npm installed.
 
 ```sh
-npm ci
+npm ci --include=dev
+npm run build
 npm start
 ```
 
